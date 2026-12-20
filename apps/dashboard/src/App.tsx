@@ -18,6 +18,7 @@ import { Grievances } from './pages/Grievances';
 import { Welfare } from './pages/Welfare';
 import { Users } from './pages/Users';
 import { Lending } from './pages/Lending';
+import { StateView } from './pages/StateView';
 
 function FlaggedRoute() {
   const [params] = useSearchParams();
@@ -31,11 +32,17 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
 
   // The unreviewed count sits in the nav because a review queue nobody opens
   // is the same as no review queue at all.
+  // A state labour department sees one aggregate page and nothing else: the
+  // tenant pages would all be empty for it, which reads as a broken product.
+  const isState = ['STATE_LABOUR_DESTINATION', 'STATE_LABOUR_SOURCE']
+    .includes(principal?.role ?? '');
+
   useEffect(() => {
+    if (isState) return;
     void listFlagged({ limit: 1 })
       .then((r) => setPending(r.unreviewedTotal))
       .catch(() => undefined);
-  }, [location.pathname]);
+  }, [location.pathname, isState]);
 
   // The nav mirrors what the server will actually permit. Showing a link that
   // reliably 403s teaches people the product is broken.
@@ -53,10 +60,15 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <h1>Shramik Setu</h1>
-          <span>Compliance</span>
+          <div>
+            <h1>Shramik Setu</h1>
+            <span>on Paytm</span>
+          </div>
         </div>
         <nav className="nav">
+          {isState ? (
+            <Link className={active('/state')} to="/state">State view</Link>
+          ) : (<>
           <Link className={active('/sites')} to="/sites">Sites</Link>
           <Link className={active('/flagged')} to="/flagged">
             Flagged
@@ -72,14 +84,22 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           {canAdminister && (
             <Link className={active('/users')} to="/users">Users</Link>
           )}
+          </>)}
         </nav>
-        <div style={{ padding: '14px 20px', fontSize: 12, color: '#9fb2c4' }}>
-          <div style={{ marginBottom: 8 }}>{principal?.role.replace(/_/g, ' ')}</div>
+        <div className="who">
+          <b>{principal?.role.replace(/_/g, ' ')}</b>
           <button className="sm" onClick={onSignOut}>Sign out</button>
         </div>
+        <div className="mockline">Prototype · lender, disbursal and UPI Autopay are mock sandboxes</div>
       </aside>
 
       <main className="main">
+        {isState ? (
+          <Routes>
+            <Route path="/state" element={<StateView />} />
+            <Route path="*" element={<Navigate to="/state" replace />} />
+          </Routes>
+        ) : (
         <Routes>
           <Route path="/sites" element={<Sites />} />
           <Route path="/flagged" element={<FlaggedRoute />} />
@@ -91,6 +111,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           {canSeeLending && <Route path="/lending" element={<Lending />} />}
           <Route path="*" element={<Navigate to="/sites" replace />} />
         </Routes>
+        )}
       </main>
     </div>
   );

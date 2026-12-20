@@ -657,3 +657,37 @@ export const scoreAttendance = () =>
   request<ScoreRun>('/v1/advance/lending/score-attendance', { method: 'POST', body: '{}' });
 export const simulatePayday = () =>
   request<PaydayRun>('/v1/advance/sandbox/payday', { method: 'POST', body: '{}' });
+
+/* ── State labour departments: aggregate view of one state ── */
+
+export interface JurisdictionOverview {
+  jurisdiction: string;
+  role: 'DESTINATION' | 'SOURCE';
+  period: { from: string; to: string };
+  workers: number;
+  sites: number;
+  contractors: number;
+  daysWorked: number;
+  hoursWorked: number;
+  wagesAccruedPaise: number;
+  note: string;
+}
+
+export interface CorridorLeg {
+  state: string;
+  district: string;
+  workers: number;
+  daysWorked: number;
+}
+
+export interface JurisdictionCorridor {
+  jurisdiction: string;
+  direction: 'INBOUND' | 'OUTBOUND';
+  period: { from: string; to: string };
+  legs: CorridorLeg[];
+}
+
+export const jurisdictionOverview = () =>
+  request<JurisdictionOverview>('/v1/jurisdiction/overview');
+export const jurisdictionCorridor = () =>
+  request<JurisdictionCorridor>('/v1/jurisdiction/corridor');

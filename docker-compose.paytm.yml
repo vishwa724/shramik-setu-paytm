@@ -56,6 +56,7 @@ services:
       RAILS_MODE: mock
       DEMO_AS_OF: "2026-12-16"
       RISK_URL: http://risk:8090
+      TRUST_PROXY: "loopback, linklocal, uniquelocal"
       PHONE_APP_DIR: /phone-app
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}

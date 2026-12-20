@@ -9,6 +9,13 @@ import { resolve } from 'node:path';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   configureApp(app);
+  // Behind Caddy and nginx every request arrives from a private address, so
+  // without this the per-network sign-in limit counts all users as one.
+  // TRUST_PROXY takes Express's trust-proxy value, e.g. "loopback, uniquelocal".
+  const trustProxy = process.env['TRUST_PROXY'];
+  if (trustProxy) {
+    (app.getHttpAdapter().getInstance() as { set(k: string, v: unknown): void }).set('trust proxy', trustProxy);
+  }
   // The worker phone web app (prototype), served from the same origin so the
   // browser allows the microphone on localhost and no CORS is needed.
   if (process.env['PHONE_APP'] !== 'off') {

@@ -49,10 +49,29 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
+    <div className="login-wrap">
+      <section className="login-hero">
+        <div>
+          <div className="mark">स</div>
+          <div className="eyebrow">Shramik Setu on Paytm</div>
+          <h1>Earned wages, fair credit and a voice for every construction worker</h1>
+          <p className="lede">
+            One record of attendance and wages that the worker, the contractor, the employer and the
+            state all trust, with Paytm moving the money.
+          </p>
+          <ul>
+            <li><i>₹</i><span><b>Wage advances on Paytm rails</b>Disbursal through the Paytm Payment Gateway, repaid on payday by UPI Autopay.</span></li>
+            <li><i>AI</i><span><b>A voice agent in the worker's language</b>Hindi, Bhojpuri, Maithili: balance, advances and complaints by speaking.</span></li>
+            <li><i>✓</i><span><b>Compliance that checks itself</b>Muster anomalies flagged by a model, statutory registers built from the same data.</span></li>
+          </ul>
+        </div>
+        <div className="foot">Prototype for the Paytm Build for India AI Hackathon · Team Pathfinders · all data synthetic</div>
+      </section>
+      <section className="login-side">
     <div className="login">
       <div className="card">
-        <h2 style={{ margin: '0 0 2px', color: 'var(--navy)' }}>Shramik Setu</h2>
-        <div className="muted" style={{ marginBottom: 22 }}>Compliance</div>
+        <h2>Sign in</h2>
+        <div className="tag">Employers, contractors, supervisors, officers</div>
 
         {error && <div className="err-box">{error}</div>}
 
@@ -122,7 +141,10 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
             </button>
           </>
         )}
+        <div className="roles">Workers use the phone app at <a href="/phone/">/phone/</a>.</div>
       </div>
+    </div>
+      </section>
     </div>
   );
 }
