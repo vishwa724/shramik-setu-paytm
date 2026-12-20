@@ -256,8 +256,8 @@ BEGIN
          v.category::grievance_category, v.status::grievance_status, v.description,
          w.language, v_admin, v.channel, false, NULL, now() - v.age
     FROM (VALUES
-      ('SSD-000304', 'WAGE_UNDERPAID', 'OPEN',
-       'I do twelve-hour shifts most days but I am paid only for eight. Nobody pays the extra hours.',
+      ('SSD-000304', 'WAGE_NOT_PAID', 'OPEN',
+       'I do twelve-hour shifts most days. The contractor says the overtime money will come only at the end of the quarter, not with this month''s wages.',
        'WORKER_APP', interval '4 days'),
       ('SSD-000309', 'UNEXPLAINED_DEDUCTION', 'ACKNOWLEDGED',
        'Money was cut from my wages for a cash shortage at the end of a shift. I was not told how much or why.',
