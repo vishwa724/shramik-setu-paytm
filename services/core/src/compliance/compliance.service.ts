@@ -652,8 +652,9 @@ export class ComplianceService {
       const daily = nstr(r, 'wage_basis') === 'MONTHLY'
         ? Math.trunc(rate / MONTHLY_WAGE_DAYS)
         : rate;
-      // Overtime at 1.5x the hourly equivalent of an eight-hour day.
-      const otPay = Math.round(ot * (daily / 8) * 1.5) as Paise;
+      // Overtime at twice the hourly equivalent of an eight-hour day, as the
+      // Code on Wages requires; matches the ledger (migration 020).
+      const otPay = Math.round(ot * (daily / 8) * 2) as Paise;
       if (normal + ot > 12) excessive += 1;
       return {
         shramikId: str(r, 'shramik_id'),

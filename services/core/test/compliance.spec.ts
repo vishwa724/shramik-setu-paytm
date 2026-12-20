@@ -662,14 +662,14 @@ describe('Onboarding and statutory registers', () => {
       .expect(200);
 
     if (res.body.rows.length > 0) {
-      // ₹18,200/month over 26 days is ₹700/day; 2h at 1.5x of ₹700/8h is
-      // ₹262.50 — the same figure the daily-rated worker earns above, which
-      // is the point. Raw, it would have read ₹6,825.
-      expect(res.body.rows[0].overtimeWages).toBe('₹262.50');
+      // ₹18,200/month over 26 days is ₹700/day; 2h at 2x of ₹700/8h is
+      // ₹350.00 — the same figure the daily-rated worker earns above, which
+      // is the point. Raw, it would have read ₹9,100.
+      expect(res.body.rows[0].overtimeWages).toBe('₹350.00');
     }
   });
 
-  it('records overtime at 1.5x in the overtime register', async () => {
+  it('records overtime at twice the rate in the overtime register', async () => {
     const c = await onboardCustomer();
     await markDays(c, [3, 6]); // both divisible by 3, so both carry 2h OT
 
@@ -681,8 +681,8 @@ describe('Onboarding and statutory registers', () => {
     const inPeriod = [3, 6].filter((n) => daysAgo(n).slice(0, 7) === period());
     expect(res.body.rows).toHaveLength(inPeriod.length);
     if (inPeriod.length > 0) {
-      // 2h at 1.5x of (₹700 / 8h) = ₹262.50
-      expect(res.body.rows[0].overtimeWages).toBe('₹262.50');
+      // 2h at 2x of (₹700 / 8h) = ₹350.00
+      expect(res.body.rows[0].overtimeWages).toBe('₹350.00');
       expect(res.body.rows[0].totalHours).toBe(10);
     }
   });

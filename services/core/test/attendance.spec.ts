@@ -118,16 +118,16 @@ describe('Attendance write path', () => {
     expect(new Set(rows.map((r) => r.amt))).toEqual(new Set(['70000']));
   });
 
-  it('pays overtime at 1.5x the hourly equivalent', async () => {
+  it('pays overtime at twice the hourly equivalent', async () => {
     const res = await http()
       .post('/v1/attendance')
       .set(headers('k-ot'))
       .send(mark({ overtimeHours: 2 }))
       .expect(201);
 
-    // 70000 + round(2 * 70000/8 * 1.5) = 70000 + 26250
-    expect(res.body.accruedPaise).toBe(96250);
-    expect(res.body.accruedDisplay).toBe('₹962.50');
+    // 70000 + round(2 * 70000/8 * 2) = 70000 + 35000
+    expect(res.body.accruedPaise).toBe(105000);
+    expect(res.body.accruedDisplay).toBe('₹1,050.00');
   });
 
   it('accrues nothing for an absent day', async () => {

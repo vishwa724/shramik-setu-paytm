@@ -8,8 +8,8 @@
 -- (the oil company, which owns and runs the outlet) carries the wage liability
 -- for attendants it hires through a service contractor. Outlet = site,
 -- forecourt contractor = contractor. Outlets open every day, so each attendant
--- gets one rotating weekly off, and many shifts run 12 hours: the extra 4 are
--- overtime, which the overtime register then has to account for.
+-- gets one rotating weekly off, and many shifts run 12 hours: 8 normal hours
+-- plus 4 of overtime, which the overtime register then has to account for.
 --
 -- Run after 001-007. Like 001, it is meant for a fresh database.
 
@@ -187,7 +187,7 @@ INSERT INTO attendance_event
    overtime_hours, absence_reason, marked_by, source, device_id,
    captured_at, synced_at, geo_lon, geo_lat, geo_accuracy_m, worker_confirmed)
 SELECT b.deployment_id, b.worker_id, b.site_id, b.work_date, b.status,
-       CASE b.status WHEN 'PRESENT' THEN CASE WHEN b.r_ot < 0.35 THEN 12.0 ELSE 8.0 END
+       CASE b.status WHEN 'PRESENT' THEN 8.0
                      WHEN 'HALF_DAY' THEN 4.0 ELSE 0 END,
        CASE WHEN b.status = 'PRESENT' AND b.r_ot < 0.35 THEN 4.0 ELSE 0 END,
        CASE b.status WHEN 'ABSENT' THEN 'Did not report for shift' ELSE NULL END,
