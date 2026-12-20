@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The setu (bridge) arc from the brand mark. -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:fillColor="#00000000"
+        android:pathData="M32,64 Q54,40 76,64" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,64h4v10h-4z M74,64h4v10h-4z" />
+</vector>

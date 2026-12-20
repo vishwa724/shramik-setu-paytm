@@ -1,0 +1,21 @@
+# Builds the three images for the Google Cloud deployment, from the repo root:
+#   gcloud builds submit --config deploy/gcp/cloudbuild.yaml --region asia-south1 .
+options:
+  dynamicSubstitutions: true
+  machineType: E2_HIGHCPU_8
+substitutions:
+  _REPO: asia-south1-docker.pkg.dev/${PROJECT_ID}/shramik
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_REPO}/api:latest', services/core]
+    waitFor: ['-']
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_REPO}/dashboard:latest', -f, deploy/gcp/dashboard.Dockerfile, .]
+    waitFor: ['-']
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -t, '${_REPO}/ops:latest', -f, deploy/gcp/ops.Dockerfile, .]
+    waitFor: ['-']
+images:
+  - '${_REPO}/api:latest'
+  - '${_REPO}/dashboard:latest'
+  - '${_REPO}/ops:latest'

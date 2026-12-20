@@ -1,0 +1,133 @@
+# One-command bring-up of the whole stack.
+#
+#   cp .env.example .env && docker compose up -d
+#
+# Good for a staging box or a demo laptop. For anything holding real worker
+# data, read docs/DEPLOYMENT.md first — in particular the database should be a
+# managed instance with backups, not this container.
+
+name: shramik-setu
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shramik}
+      POSTGRES_USER: ${POSTGRES_USER:-shramik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      # Deterministic collation, so ORDER BY does not vary by host locale.
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-shramik} -d ${POSTGRES_DB:-shramik}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Migrations run as their own job, to completion, before the API starts.
+  # Running them from the API's entrypoint would race across replicas.
+  migrate:
+    image: postgres:16-alpine
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-shramik}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-shramik}
+    volumes:
+      - ./db:/work/db:ro
+      - ./scripts:/work/scripts:ro
+    working_dir: /work
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["apk add --no-cache bash >/dev/null && bash scripts/migrate.sh up"]
+    restart: "no"
+
+  api:
+    build:
+      context: ./services/core
+    depends_on:
+      db:      { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-shramik}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-shramik}
+      # The service refuses to boot without these. That is deliberate — see
+      # otp.service.ts and token.service.ts.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      OTP_PEPPER: ${OTP_PEPPER:?OTP_PEPPER must be set}
+      # Demo logins ONLY. Unset for anything serving a real worker: with this
+      # set, verification codes for the matching block are returned in the API
+      # response instead of being sent. See services/core/src/auth/demo-login.ts.
+      DEMO_LOGIN_PREFIX: ${DEMO_LOGIN_PREFIX:-}
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      MSG91_SENDER_ID: ${MSG91_SENDER_ID:-}
+      EXOTEL_SID: ${EXOTEL_SID:-}
+      EXOTEL_API_KEY: ${EXOTEL_API_KEY:-}
+      EXOTEL_TOKEN: ${EXOTEL_TOKEN:-}
+      EXOTEL_CALLER_ID: ${EXOTEL_CALLER_ID:-}
+      EXOTEL_APP_ID: ${EXOTEL_APP_ID:-}
+    # Nothing here writes to disk. A read-only root filesystem removes a whole
+    # class of persistence for anything that does get in.
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ./apps/dashboard
+    depends_on:
+      api: { condition: service_started }
+    ports:
+      - "${DASHBOARD_PORT:-8080}:80"
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  # Nightly ledger hash-chain verification.
+  #
+  # The chain is only worth having if somebody checks it. A silent break means
+  # the tamper evidence has already failed and nobody knows.
+  ledger-check:
+    image: postgres:16-alpine
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-shramik}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-shramik}
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+    volumes:
+      - ./scripts:/work/scripts:ro
+    working_dir: /work
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["apk add --no-cache bash curl >/dev/null && bash scripts/ledger-check.sh --loop"]
+    restart: unless-stopped
+
+  # Nightly backups, verified on the way out.
+  #
+  # A dump that cannot be listed is a file, not a backup, and the difference
+  # is only ever discovered on the morning it matters. scripts/backup.sh reads
+  # each archive back before counting it, and scripts/restore.sh rehearses the
+  # whole round trip — see docs/RUNBOOK_RESTORE.md.
+  backup:
+    image: postgres:16-alpine
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-shramik}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-shramik}
+      BACKUP_DIR: /backups
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      ALERT_WEBHOOK: ${ALERT_WEBHOOK:-}
+    volumes:
+      - ./scripts:/work/scripts:ro
+      - db-backups:/backups
+    working_dir: /work
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["apk add --no-cache bash curl >/dev/null && bash scripts/backup.sh --loop"]
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  db-backups:

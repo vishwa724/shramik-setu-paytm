@@ -1,0 +1,39 @@
+# TLS termination for the demo.
+#
+# Caddy is here for one reason: it obtains and renews a Let's Encrypt
+# certificate on its own. A government office opening a bare IP over plain
+# HTTP forms an impression before anyone signs in, and a browser warning is
+# not an impression that recovers.
+#
+# It proxies to the dashboard's nginx, which already serves the static app and
+# routes /v1 and /health to the API. Two proxies rather than one, because
+# nginx holds the CSP and cache rules the app was tested with, and rewriting
+# those into Caddy for a demo would be changing what is being demonstrated.
+
+{
+	email {$ACME_EMAIL}
+	# No acme_ca here on purpose. Caddy already defaults to Let's Encrypt
+	# production, and an explicit `acme_ca {$VAR:default}` is a trap: Caddy
+	# only falls back to the default when the variable is UNSET, not when it
+	# is set-but-empty — which is exactly what compose produces from
+	# `${CADDY_ACME_CA:-}`. That crash-looped the container with "wrong
+	# argument count". To rehearse against staging, override the whole block
+	# rather than reintroducing an empty placeholder.
+}
+
+{$DEMO_HOSTNAME} {
+	encode zstd gzip
+
+	# Say plainly what this is. An inspector or official who lands here
+	# should not have to guess whether the data is real.
+	header {
+		X-Demo-Environment "synthetic data only"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy dashboard:80 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

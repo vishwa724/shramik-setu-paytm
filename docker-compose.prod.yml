@@ -1,0 +1,39 @@
+# Production overlay for the hosted demo.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# Differences from the base file, all of them about being on the open
+# internet rather than a laptop:
+#
+#   - Caddy terminates TLS and is the only thing listening publicly.
+#   - The dashboard no longer publishes a port of its own; it is reachable
+#     only through Caddy.
+#   - Postgres is never exposed. It has no published port in either file, and
+#     this is stated here because it is the mistake that matters most.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      dashboard: { condition: service_started }
+    environment:
+      DEMO_HOSTNAME: ${DEMO_HOSTNAME:?DEMO_HOSTNAME must be set}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL must be set}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  dashboard:
+    # Reachable only through Caddy. Overrides the base file's published port.
+    ports: !override []
+
+volumes:
+  caddy-data:
+  caddy-config:

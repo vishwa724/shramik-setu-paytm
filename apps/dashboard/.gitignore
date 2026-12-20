@@ -1,0 +1,4 @@
+
+# TypeScript incremental build state. A build artefact: it changes on
+# every compile and carries absolute paths from whoever last ran tsc.
+*.tsbuildinfo

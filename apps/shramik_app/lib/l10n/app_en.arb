@@ -1,0 +1,257 @@
+{
+  "@@locale": "en",
+  "appName": "Shramik Setu",
+  "signInSubtitle": "Sign in with your mobile number",
+  "chooseLanguage": "Choose your language",
+  "mobileNumber": "Mobile number",
+  "tenDigits": "10 digits",
+  "callMeInstead": "Call me with the code instead",
+  "sendCode": "Send code",
+  "sending": "Sending…",
+  "codeSentBy": "Code sent by {channel}",
+  "@codeSentBy": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "signIn": "Sign in",
+  "checking": "Checking…",
+  "useDifferentNumber": "Use a different number",
+  "codeWrongOrExpired": "That code is wrong or has expired.",
+  "noInternet": "No internet. Try again where you have signal.",
+  "noInternetMove": "No internet. Move to where you have signal and try again.",
+  "signOut": "Sign out",
+  "myGangs": "My gangs",
+  "marksWaiting": "{count, plural, =1{1 mark waiting to send} other{{count} marks waiting to send}}",
+  "@marksWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marksAreSafe": "They are saved on this phone and cannot be lost.",
+  "send": "Send",
+  "rosterCached": "Showing the last downloaded roster. No signal right now.",
+  "couldNotRefreshRoster": "Could not refresh the roster.",
+  "noGangsAssigned": "No gangs assigned to you yet.",
+  "workersAndContractor": "{count} workers · {contractor}",
+  "@workersAndContractor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "contractor": {
+        "type": "String"
+      }
+    }
+  },
+  "presentOfTotal": "{present} of {total} present",
+  "@presentOfTotal": {
+    "placeholders": {
+      "present": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "abbrPresent": "P",
+  "abbrHalfDay": "½",
+  "abbrAbsent": "A",
+  "saveAttendance": "Save attendance",
+  "saving": "Saving…",
+  "savedOnPhone": "Saved on this phone. It will send when you have signal.",
+  "attendanceRecorded": "Attendance recorded.",
+  "stillNoSignal": "Still no signal. Your marks are safe and will send themselves.",
+  "couldNotSendYet": "Could not send yet. Your marks are safe.",
+  "marksSent": "{count} sent",
+  "@marksSent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "marksAlreadyRecorded": "{count} already recorded",
+  "@marksAlreadyRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notReportedAtGate": "Not reported at gate",
+  "myWages": "My wages",
+  "tabOwed": "What I am owed",
+  "tabMyDays": "My days",
+  "owedToYou": "Owed to you",
+  "earned": "Earned",
+  "deductions": "Deductions",
+  "advancesTaken": "Advances taken",
+  "alreadyPaid": "Already paid",
+  "stillOwed": "Still owed",
+  "noWagePeriods": "No wage periods yet.",
+  "accountNotLinked": "This account is not yet linked to a worker record. Show this message at the site office.",
+  "couldNotLoadWages": "Could not load your wages just now.",
+  "checkDaysAreRight": "Check that these days are right. If a day is wrong, say so — your answer is kept with the record.",
+  "couldNotLoadDays": "Could not load your days just now.",
+  "noDaysRecorded": "No days recorded in the last month.",
+  "thisIsWrong": "This is wrong",
+  "yesCorrect": "Yes, correct",
+  "youConfirmedThisDay": "You confirmed this day",
+  "youReportedThisDayWrong": "You reported this day as wrong",
+  "dayConfirmedThanks": "Thank you. This day is confirmed.",
+  "disputeRecorded": "Recorded. Someone will look into this day.",
+  "couldNotSendTryAgain": "Could not send that just now. Try again.",
+  "statusPresent": "Present",
+  "statusHalfDay": "Half day",
+  "statusAbsent": "Absent",
+  "statusLeave": "Leave",
+  "noHours": "no hours",
+  "hoursWorked": "{hours} hours",
+  "@hoursWorked": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "plusOvertime": " + {hours} overtime",
+  "@plusOvertime": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "mySites": "My sites",
+  "compliance": "Compliance",
+  "tabSites": "Sites",
+  "tabContractors": "Contractors",
+  "tabReview": "Review",
+  "noSitesYet": "No sites yet.",
+  "couldNotLoadSites": "Could not load sites just now.",
+  "counting": "Counting…",
+  "onSiteToday": "On site today",
+  "deployed": "Deployed",
+  "flagged": "Flagged",
+  "noInduction": "No induction",
+  "scorecardExplainer": "Scored on evidence the contractor does not supply: how much attendance was actually recorded, how much of it was flagged, and whether anyone answered the flags.",
+  "couldNotLoadScorecard": "Could not load the scorecard just now.",
+  "noContractorsInScope": "No contractors in scope.",
+  "noLicenceOnRecord": "No licence on record",
+  "licenceNumber": "Licence {number}",
+  "@licenceNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "licenceExpires": " · expires {date}",
+  "@licenceExpires": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "workersOnSite": "Workers on site",
+  "attendanceActuallyRecorded": "Attendance actually recorded",
+  "daysFlagged": "Days flagged",
+  "flagsNobodyAnswered": "Flags nobody answered",
+  "minimumWageBreaches": "Minimum wage breaches",
+  "workersWithoutInduction": "Workers without induction",
+  "couldNotLoadReviewQueue": "Could not load the review queue just now.",
+  "nothingWaitingForReview": "Nothing waiting for review.",
+  "workerSaysDayIsWrong": "The worker says this day is wrong.",
+  "wageAccruedForDay": "Wage accrued for this day: {amount}",
+  "@wageAccruedForDay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewThisDay": "Review this day",
+  "reviewedAs": "Reviewed: {outcome}",
+  "@reviewedAs": {
+    "placeholders": {
+      "outcome": {
+        "type": "String"
+      }
+    }
+  },
+  "outcomeLegitimate": "nothing wrong",
+  "outcomeCorrected": "corrected",
+  "outcomeSuspectedFraud": "escalated as suspected fraud",
+  "outcomeUnresolved": "unresolved",
+  "judgementRecorded": "Recorded. The wage and the record are unchanged.",
+  "couldNotRecordThat": "Could not record that just now.",
+  "optLegitimate": "Nothing wrong",
+  "optLegitimateHelp": "The flag has an innocent explanation.",
+  "optCorrected": "Corrected",
+  "optCorrectedHelp": "A correcting entry has been made elsewhere.",
+  "optSuspectedFraud": "Suspected fraud",
+  "optSuspectedFraudHelp": "Escalate. A note is required.",
+  "optUnresolved": "Could not determine",
+  "optUnresolvedHelp": "Leave it on the record as unresolved.",
+  "noteRequired": "Note (required)",
+  "noteOptional": "Note (optional)",
+  "escalationNeedsReason": "An escalation without a reason is unusable by whoever receives it.",
+  "recordThisJudgement": "Record this judgement",
+  "cancel": "Cancel",
+  "useWebConsoleTitle": "Use the web console",
+  "useWebConsoleBody": "This role works on the web console rather than on the phone.",
+  "tabComplaints": "Complaints",
+  "raiseComplaint": "Raise a complaint",
+  "whatIsWrong": "What is wrong?",
+  "tellUsWhatHappened": "Tell us what happened",
+  "complaintHelp": "Say it in your own words. Your contractor is not shown this complaint unless the principal employer decides he should answer it.",
+  "submitComplaint": "Send complaint",
+  "complaintSent": "Your complaint number is {reference}. Write it down.",
+  "@complaintSent": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "noComplaints": "You have not raised any complaints.",
+  "noComplaintsOversight": "No complaints raised.",
+  "couldNotLoadComplaints": "Could not load complaints just now.",
+  "complaintRef": "Complaint {reference}",
+  "@complaintRef": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "withdrawComplaint": "Withdraw this complaint",
+  "complaintWithdrawn": "Withdrawn.",
+  "catWageNotPaid": "Wages not paid",
+  "catWageUnderpaid": "Paid less than agreed",
+  "catUnexplainedDeduction": "Money cut without explanation",
+  "catAttendanceWrong": "My attendance is wrong",
+  "catUnsafeConditions": "The work is unsafe",
+  "catHarassment": "Harassment or threats",
+  "catDocumentWithheld": "My papers are being held",
+  "catOther": "Something else",
+  "statusOpen": "Open",
+  "statusAcknowledged": "Seen",
+  "statusInProgress": "Being looked into",
+  "statusResolved": "Resolved",
+  "statusRejected": "Not upheld",
+  "statusWithdrawn": "Withdrawn",
+  "hasRecording": "Includes a voice recording",
+  "notShownToContractor": "Not shown to the contractor",
+  "shownToContractor": "The contractor has been asked to answer",
+  "showToContractor": "Ask the contractor to answer",
+  "complaintHistory": "What has happened",
+  "couldNotSaveComplaint": "Could not send the complaint just now."
+}

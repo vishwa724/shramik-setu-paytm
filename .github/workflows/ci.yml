@@ -1,0 +1,380 @@
+name: CI
+
+on:
+  push:
+    # demo is the government-prototype branch and carries the container work.
+    # It runs the full suite because the images have never been built anywhere
+    # and CI is currently the only place that can prove they build at all.
+    branches: [main, demo]
+  pull_request:
+  workflow_dispatch:
+
+# A second push supersedes an in-flight run for the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Schema and ledger invariants
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: shramik_dev
+          POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/shramik_dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply migrations
+        run: ./scripts/migrate.sh up
+
+      # Applying twice must be a no-op. Before the runner existed this failed
+      # on the first CREATE TYPE, which meant no database could be upgraded.
+      - name: Migrations are idempotent
+        run: |
+          ./scripts/migrate.sh up | tee /tmp/second.log
+          grep -q "already up to date" /tmp/second.log
+
+      # An applied migration that was later edited means the database and the
+      # repository disagree about the schema. Fail rather than inherit it.
+      - name: No applied migration was edited
+        run: ./scripts/migrate.sh verify
+
+      - name: Seed reference data
+        run: ./scripts/db.sh seed
+        env: { SHRAMIK_DB: shramik_dev }
+
+      - name: Ledger and domain invariants
+        run: ./scripts/db.sh test
+        env: { SHRAMIK_DB: shramik_dev }
+
+      - name: Ledger hash chain is intact
+        run: ./scripts/ledger-check.sh
+
+  server:
+    name: Core service
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/shramik_test
+    defaults:
+      run:
+        working-directory: services/core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/core/package-lock.json
+
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Build
+        run: npm run build
+
+      # The DLT-registered body IS the message. If the templates change and
+      # the registration pack does not, the text registered with the carrier
+      # no longer matches what we send — and the carrier drops it silently.
+      - name: DLT registration pack is current
+        run: npm run dlt:check
+
+      # Runs against a real PostgreSQL. Mocking it would test nothing that
+      # matters, because the guarantees live in the schema.
+      - name: Integration tests
+        run: npm test
+
+  dashboard:
+    name: Compliance dashboard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Component tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+      # The dashboard ships to a phone-tethered laptop on a site office
+      # connection. A bundle that quietly triples in size is worth catching.
+      - name: Bundle size budget
+        run: |
+          BYTES=$(cat dist/assets/*.js | wc -c)
+          echo "bundle: $((BYTES / 1024)) KB"
+          test "$BYTES" -lt 400000 || {
+            echo "::error::JS bundle exceeded the 400 KB budget"; exit 1; }
+
+  android:
+    name: Supervisor app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/supervisor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Queue and session tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Assemble release
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      # The device floor is a Rs 7,000 handset whose owner pays for the
+      # download. 25 MB is the budget from the product spec.
+      - name: APK size budget
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          BYTES=$(stat -c%s "$APK")
+          echo "apk: $((BYTES / 1048576)) MB"
+          test "$BYTES" -lt 26214400 || {
+            echo "::error::APK exceeded the 25 MB budget"; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: supervisor-apk
+          path: apps/supervisor/app/build/outputs/apk/release/*.apk
+          retention-days: 14
+
+  flutter:
+    name: Multi-role app
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/shramik_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      # Also generates the localisations from lib/l10n/*.arb, which are build
+      # output and are not committed. Everything after this depends on it.
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      # The queue tests are the ones that matter: they are the only thing
+      # standing between a bad afternoon on a site and a lost day's wage.
+      - name: Tests
+        run: flutter test
+
+      # Split per ABI, not one fat APK.
+      #
+      # A plain `flutter build apk` bundles armeabi-v7a, arm64-v8a and x86_64
+      # into a single 51 MB file that no device needs all of. Split, the same
+      # build is 15-18 MB per architecture, and the Rs 7,000 handset this is
+      # aimed at takes the 15 MB armeabi-v7a one.
+      - name: Build Android release
+        run: flutter build apk --release --split-per-abi
+
+      # Same budget as the Kotlin app. The device floor is a Rs 7,000 handset
+      # whose owner pays for the download, so the number that matters is what
+      # ONE device downloads, checked for every architecture rather than the
+      # smallest.
+      - name: APK size budget
+        run: |
+          status=0
+          for apk in build/app/outputs/flutter-apk/*-release.apk; do
+            bytes=$(stat -c%s "$apk")
+            printf '%-24s %s MB\n' "$(basename "$apk")" "$((bytes / 1048576))"
+            if [ "$bytes" -ge 26214400 ]; then
+              echo "::error::$(basename "$apk") exceeded the 25 MB budget"
+              status=1
+            fi
+          done
+          exit $status
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shramik-apk
+          path: apps/shramik_app/build/app/outputs/flutter-apk/*-release.apk
+          retention-days: 14
+
+  containers:
+    name: Container images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./services/core
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Dashboard image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./apps/dashboard
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  stack:
+    name: Stack runs end to end
+    runs-on: ubuntu-latest
+    # The images building is not the same as the system working. This job
+    # starts the real compose stack — database, migration job, API, nginx —
+    # and drives it through the same smoke test used before a live demo.
+    needs: containers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Configure secrets for the run
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')"
+            echo "OTP_PEPPER=$(openssl rand -base64 48 | tr -d '\n')"
+            # The stack runs NODE_ENV=production, which deliberately closes
+            # both routes to a code. Without this the whole stack comes up
+            # healthy and nobody can sign in — which is exactly what the first
+            # run of this job found.
+            echo "DEMO_LOGIN_PREFIX=900000"
+          } > .env
+          # Two distinct secrets, and neither is a default. The API refuses to
+          # boot without them, which is the behaviour being relied on here.
+          test "$(grep -c '^JWT_SECRET=' .env)" -eq 1
+
+      # The production overlay adds Caddy for TLS and stops the dashboard
+      # publishing a port of its own. It uses Compose's !override tag, which
+      # cannot be validated without Docker — and Docker is not installed on
+      # the development machine, so CI is the only place this gets checked
+      # before it reaches a live host.
+      - name: Production overlay is valid
+        env:
+          DEMO_HOSTNAME: demo.example.invalid
+          ACME_EMAIL: ci@example.invalid
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml config > /tmp/merged.yml
+          # Caddy must be the only thing publishing ports, and the database
+          # must never be reachable from outside the compose network.
+          grep -q 'caddy' /tmp/merged.yml || { echo "::error::caddy missing"; exit 1; }
+          python3 - <<'PY'
+          import yaml
+          m = yaml.safe_load(open('/tmp/merged.yml'))
+          published = {n: s.get('ports') for n, s in m['services'].items() if s.get('ports')}
+          print('publishing ports:', published)
+          assert set(published) == {'caddy'}, f'only caddy may publish ports, got {set(published)}'
+          assert not m['services']['db'].get('ports'), 'the database must never publish a port'
+          print('overlay OK')
+          PY
+
+      - name: Build images
+        run: docker compose build
+
+      - name: Start the stack
+        run: docker compose up -d
+
+      # nginx is the front door; the API publishes no port of its own. Going
+      # through the proxy is the path a real user takes, so it is the path
+      # worth testing.
+      - name: Wait for the stack to answer
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf -m 3 http://localhost:8080/health | grep -q '"database":"up"'; then
+              echo "healthy after ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::stack did not become healthy"; exit 1
+
+      # Ordering is the thing being checked: migrations must have run to
+      # completion in their own job before the API started. With two API
+      # replicas, running them from an entrypoint would race.
+      - name: Migrations ran as a completed job, before the API
+        run: |
+          state=$(docker compose ps -a --format json migrate | head -1)
+          echo "$state"
+          echo "$state" | grep -q '"ExitCode":0' || {
+            echo "::error::migration job did not exit cleanly"; exit 1; }
+
+      - name: Load reference and demo data
+        run: |
+          . ./.env
+          run_sql() {
+            docker compose exec -T db \
+              psql -v ON_ERROR_STOP=1 -q -U "${POSTGRES_USER:-shramik}" \
+                   -d "${POSTGRES_DB:-shramik}" < "$1"
+          }
+          run_sql db/seed/001_minimum_wage_rates.sql
+          for f in db/seed/demo/*.sql; do echo "  → $f"; run_sql "$f"; done
+
+      - name: Smoke test every role through nginx
+        env:
+          API: http://localhost:8080
+          DEMO_PSQL: docker compose exec -T db psql -U shramik -d shramik
+        run: ./scripts/demo-smoke.sh
+
+      # Claims made in docs/DEPLOYMENT.md, verified rather than asserted.
+      - name: API runs unprivileged on a read-only filesystem
+        run: |
+          test "$(docker compose exec -T api whoami)" = "shramik" \
+            || { echo "::error::API is not running as the non-root user"; exit 1; }
+          if docker compose exec -T api sh -c 'touch /proof 2>/dev/null'; then
+            echo "::error::API root filesystem is writable"; exit 1
+          fi
+          echo "non-root and read-only confirmed"
+
+      - name: Ledger chain intact after a real run
+        run: |
+          . ./.env
+          broken=$(docker compose exec -T db psql -tAq -U "${POSTGRES_USER:-shramik}" \
+            -d "${POSTGRES_DB:-shramik}" -c 'SELECT count(*) FROM verify_ledger_chain()')
+          echo "broken links: $broken"
+          test "$broken" = "0" || { echo "::error::ledger chain broken"; exit 1; }
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 120
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

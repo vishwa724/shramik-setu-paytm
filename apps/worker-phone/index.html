@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d5c">
+<title>श्रमिक सेतु</title>
+<style>
+  :root {
+    --ink: #13212c; --muted: #5b6b77; --line: #dde4ea; --bg: #f4f6f8; --card: #fff;
+    --brand: #0b3d5c; --brand-2: #00a3e0; --ok: #1d7a46; --warn: #a35d00; --fixed: #fff7e0; --fixed-line: #e7c76a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #d9dee3; font: 16px/1.45 system-ui, "Noto Sans Devanagari", sans-serif; color: var(--ink); }
+  .phone { max-width: 420px; height: 100dvh; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  header { background: var(--brand); color: #fff; padding: 14px 16px 12px; display: flex; align-items: center; gap: 10px; }
+  header h1 { font-size: 19px; margin: 0; flex: 1; }
+  header .sub { font-size: 12px; opacity: .8; }
+  .mock { background: #ffe9a8; color: #5a4300; font-size: 12px; text-align: center; padding: 4px 8px; }
+  button { font: inherit; cursor: pointer; }
+  .iconbtn { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 18px; padding: 4px 10px; font-size: 13px; }
+  main { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .wage .big { font-size: 30px; font-weight: 700; }
+  .wage .row { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .wage .row b { color: var(--ink); }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #e7f4ec; color: var(--ok); }
+  .pill.warn { background: #fdf0dd; color: var(--warn); }
+  .msg { max-width: 85%; padding: 10px 12px; border-radius: 14px; white-space: pre-wrap; }
+  .me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+  .bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .fixed { align-self: stretch; background: var(--fixed); border: 1px solid var(--fixed-line); border-radius: 12px; padding: 12px; white-space: pre-wrap; font-size: 15px; }
+  .fixed .tag { font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #7a5a00; text-transform: uppercase; margin-bottom: 6px; display: block; }
+  .tools { align-self: flex-start; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px; }
+  .tools span { border: 1px solid var(--line); border-radius: 8px; padding: 1px 6px; background: #fff; }
+  .tools span.no { color: #a33; border-color: #f0c9c9; }
+  .sys { align-self: center; font-size: 13px; color: var(--muted); }
+  footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  footer input { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 22px; min-width: 0; }
+  .send { background: var(--brand); color: #fff; border: 0; border-radius: 22px; padding: 10px 14px; }
+  .mic { width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--brand-2); color: #fff; font-size: 28px; flex: none; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .mic.rec { background: #d63a3a; animation: pulse 1s infinite; }
+  .mic:disabled { opacity: .5; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(214,58,58,.15); } }
+  .login { margin: auto 0; display: flex; flex-direction: column; gap: 10px; }
+  .login input { font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 18px; }
+  .login .primary { background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 12px; font-size: 17px; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .status { font-size: 13px; color: var(--muted); text-align: center; min-height: 18px; }
+  .sheet { position: absolute; inset: auto 0 0 0; max-height: 75%; overflow-y: auto; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,.2); padding: 16px; display: none; }
+  .sheet.open { display: block; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 6px 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div style="flex:1">
+      <h1>श्रमिक सेतु</h1>
+      <div class="sub" id="who">मज़दूरी, एडवांस और मदद — अपनी भाषा में</div>
+    </div>
+    <button class="iconbtn" id="speakerBtn" title="आवाज़">🔊</button>
+    <button class="iconbtn" id="loanBtn" hidden>मेरा ऋण</button>
+  </header>
+  <div class="mock">प्रोटोटाइप · ऋणदाता, UPI और ऑटोपे नकली (MOCK) हैं · कोई असली पैसा नहीं</div>
+
+  <main id="main">
+    <section class="login card" id="login">
+      <b style="font-size:18px">लॉग इन करें</b>
+      <label class="hint" for="mobile">मोबाइल नंबर (डेमो)</label>
+      <input id="mobile" inputmode="numeric" value="9000000010" maxlength="10">
+      <button class="primary" id="otpBtn">OTP भेजें</button>
+      <div id="otpRow" hidden style="display:flex;flex-direction:column;gap:10px">
+        <input id="code" inputmode="numeric" maxlength="6" placeholder="OTP">
+        <button class="primary" id="verifyBtn">आगे बढ़ें</button>
+        <span class="hint">डेमो नंबरों का OTP स्क्रीन पर ही भर दिया जाता है।</span>
+      </div>
+      <div class="status" id="loginStatus"></div>
+    </section>
+  </main>
+
+  <div class="status" id="status"></div>
+  <footer id="bar" hidden>
+    <button class="mic" id="mic" title="बोलें">🎤</button>
+    <input id="text" placeholder="या यहाँ लिखें…" autocomplete="off">
+    <button class="send" id="send">भेजें</button>
+  </footer>
+
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+(() => {
+  const API = location.origin;
+  const $ = (id) => document.getElementById(id);
+  const main = $('main');
+  let token = null, refreshToken = null, workerId = null, sessionId = null, busy = false, speakerOn = true;
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rupee = (n) => '₹' + esc(Number(n || 0).toLocaleString('en-IN'));
+  const hiDate = (iso) => iso ? esc(new Date(iso + 'T00:00:00').toLocaleDateString('hi-IN', { day: 'numeric', month: 'long' })) : '';
+
+  let refreshing = null; // one renewal at a time, shared by every request that needs it
+  async function api(method, path, body, retried) {
+    // A turn can wait on two partners; past 60 s, give up and let the worker try again.
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 60000);
+    const res = await fetch(API + path, {
+      signal: ctl.signal,
+      method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    }).catch((e) => { throw Object.assign(new Error(e.name === 'AbortError' ? 'जवाब आने में बहुत देर हुई' : 'इंटरनेट नहीं मिला'), { data: {}, status: 0 }); })
+      .finally(() => clearTimeout(timer));
+    const data = await res.json().catch(() => ({}));
+    // The sign-in lasts 15 minutes: renew it once, quietly, and keep the conversation.
+    if (res.status === 401 && refreshToken && !retried && !path.startsWith('/v1/auth/')) {
+      try {
+        refreshing = refreshing || api('POST', '/v1/auth/refresh', { refreshToken }, true)
+          .then((r) => { token = r.accessToken; refreshToken = r.refreshToken || refreshToken; })
+          .finally(() => { refreshing = null; });
+        await refreshing;
+        return api(method, path, body, true);
+      } catch { /* fall through to the original error */ }
+    }
+    if (!res.ok) throw Object.assign(new Error(data.detail || data.title || ('HTTP ' + res.status)), { data, status: res.status });
+    return data;
+  }
+
+  // ---------- sign in (demo OTP path, the same as production for every other number) ----------
+  let challengeId = null;
+  $('otpBtn').onclick = async () => {
+    $('loginStatus').textContent = '';
+    try {
+      const r = await api('POST', '/v1/auth/otp', { mobile: $('mobile').value.trim() });
+      challengeId = r.challengeId;
+      $('otpRow').hidden = false;
+      if (r.devCode) $('code').value = r.devCode;
+      $('code').focus();
+    } catch (e) { $('loginStatus').textContent = e.message; }
+  };
+  $('verifyBtn').onclick = async () => {
+    try {
+      const r = await api('POST', '/v1/auth/verify', { challengeId, code: $('code').value.trim() });
+      token = r.accessToken; refreshToken = r.refreshToken;
+      const me = await api('GET', '/v1/auth/me');
+      if (me.role !== 'WORKER') throw new Error('यह ऐप श्रमिकों के लिए है');
+      workerId = me.workerId;
+      startHome();
+    } catch (e) { $('loginStatus').textContent = e.message; }
+  };
+
+  // ---------- home ----------
+  let wageCard;
+  async function startHome() {
+    main.innerHTML = '';
+    wageCard = document.createElement('section');
+    wageCard.className = 'card wage';
+    main.appendChild(wageCard);
+    $('bar').hidden = false; $('loanBtn').hidden = false;
+    await refreshWages();
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    for (const t of ['मेरी इस महीने की कमाई कितनी है?', 'मुझे एडवांस चाहिए', 'मेरी मज़दूरी कम आई है, शिकायत करनी है']) {
+      const c = document.createElement('button'); c.className = 'chip'; c.textContent = t;
+      c.onclick = () => send({ text: t });
+      chips.appendChild(c);
+    }
+    main.appendChild(chips);
+    sys('माइक दबाकर बोलिए, फिर रुकने के लिए दोबारा दबाइए।');
+  }
+
+  async function refreshWages() {
+    try {
+      const b = await api('GET', `/v1/advance/workers/${workerId}/balance`);
+      const open = b.openAdvance;
+      wageCard.innerHTML = `
+        <div class="hint">इस महीने की कमाई (${esc(b.wagePeriod)}) · ${esc(b.daysWorked)} दिन काम</div>
+        <div class="big">${rupee(b.earnedRupees)}</div>
+        <div class="row"><span>जाँच में (${esc(b.daysUnderReview)} दिन)</span><b>${rupee(b.underReviewRupees)}</b></div>
+        <div class="row"><span>मज़दूरी का दिन</span><b>${hiDate(b.payday)}</b></div>
+        <div class="row"><span>एडवांस</span>${open
+          ? `<span class="pill warn">${rupee(open.repayRupees)} · ${hiDate(open.dueDate)} को ऑटोपे</span>`
+          : `<span class="pill">कोई बकाया नहीं</span>`}</div>
+        <div class="hint" style="margin-top:6px">हाज़िरी से बना खाता · मज़दूरी से कोई कटौती नहीं</div>`;
+    } catch (e) { wageCard.textContent = 'कमाई नहीं दिख रही: ' + e.message; }
+  }
+
+  // ---------- messages ----------
+  function add(cls, text) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; main.appendChild(d); scroll(); return d; }
+  function sys(text) { const d = document.createElement('div'); d.className = 'sys'; d.textContent = text; main.appendChild(d); scroll(); }
+  function fixed(tag, text) {
+    const d = document.createElement('div'); d.className = 'fixed';
+    const t = document.createElement('span'); t.className = 'tag'; t.textContent = tag;
+    d.appendChild(t); d.appendChild(document.createTextNode(text)); main.appendChild(d); scroll();
+  }
+  function tools(actions) {
+    if (!actions || !actions.length) return;
+    const d = document.createElement('div'); d.className = 'tools';
+    for (const a of actions) { const s = document.createElement('span'); s.textContent = (a.ok ? '✓ ' : '✗ ') + a.tool; if (!a.ok) s.className = 'no'; d.appendChild(s); }
+    main.appendChild(d);
+  }
+  const scroll = () => requestAnimationFrame(() => main.scrollTop = main.scrollHeight);
+  const status = (t) => $('status').textContent = t || '';
+
+  // ---------- audio out ----------
+  let playing = Promise.resolve(), currentAudio = null;
+  function playClips(clips) {
+    for (const b64 of clips || []) {
+      playing = playing.then(() => new Promise((res) => {
+        if (!speakerOn) return res();
+        const a = new Audio('data:audio/wav;base64,' + b64); currentAudio = a;
+        a.onended = a.onerror = () => res(); a.play().catch(() => res());
+      }));
+    }
+  }
+  let voiceWarned = false, audioGen = 0, holdRelease = null, utterance = null;
+  // Speak with the phone's own voice. Some browsers never report the end of a
+  // long utterance, so it also ends after a time that fits the text's length.
+  function sayOnPhone(text) {
+    return new Promise((res) => {
+      if (!('speechSynthesis' in window) || !text) return res();
+      const done = () => { clearTimeout(t); res(); };
+      const t = setTimeout(done, 4000 + text.length * 110);
+      utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'hi-IN'; utterance.rate = 0.95;
+      utterance.onend = utterance.onerror = done;
+      speechSynthesis.speak(utterance);
+    });
+  }
+  function queueClip(clipPromise, text) {
+    const gen = audioGen;
+    playing = playing.then(async () => {
+      const clips = await clipPromise;
+      if (!speakerOn || gen !== audioGen) return; // a newer turn or a stop has replaced this one
+      if (!clips) {
+        if (!voiceWarned) { voiceWarned = true; sys('आवाज़ सेवा धीमी है, फ़ोन की आवाज़ इस्तेमाल हो रही है।'); }
+        return sayOnPhone(text);
+      }
+      let refused = false;
+      for (const b64 of clips) {
+        if (refused) break;
+        await new Promise((res) => {
+          if (!speakerOn || gen !== audioGen) return res();
+          const a = new Audio('data:audio/wav;base64,' + b64); currentAudio = a;
+          a.onended = () => res(); a.onerror = () => { refused = true; res(); };
+          a.play().catch(() => { refused = true; res(); });
+        });
+      }
+      if (refused && speakerOn && gen === audioGen) await sayOnPhone(text);
+    });
+  }
+  function speakLocally(text) { // fallback when server speech is unavailable
+    if (!speakerOn || !('speechSynthesis' in window) || !text) return;
+    playing = playing.then(() => sayOnPhone(text));
+  }
+  function stopAudio() { audioGen++; holdRelease?.(); if (currentAudio) { currentAudio.pause(); currentAudio.onended?.(); } if ('speechSynthesis' in window) speechSynthesis.cancel(); playing = Promise.resolve(); }
+  $('speakerBtn').onclick = () => { speakerOn = !speakerOn; $('speakerBtn').textContent = speakerOn ? '🔊' : '🔇'; if (!speakerOn) stopAudio(); };
+
+  // ---------- a turn ----------
+  async function send({ text, audioBase64, mime }) {
+    if (busy || (!text && !audioBase64)) return;
+    let mustHear = false;
+    if (rec && rec.state === 'recording') { discardRecording = true; rec.stop(); }
+    busy = true; $('mic').disabled = true; stopAudio();
+    if (text) add('me', text);
+    status(audioBase64 ? 'सुन रहे हैं…' : 'सोच रहे हैं…');
+    try {
+      const r = await api('POST', '/v1/voice/turn', { text, audioBase64, mime, sessionId, speak: speakerOn ? 'later' : false });
+      sessionId = r.sessionId;
+      if (r.transcript) add('me', '🎤 ' + r.transcript);
+      tools(r.actions);
+      // System texts first, word for word, exactly as the server fixed them.
+      if (r.notice) fixed('सहमति सूचना · सिस्टम का तय पाठ', r.notice.text);
+      if (r.kfs) fixed('मुख्य तथ्य विवरण (KFS) · सिस्टम का तय पाठ', r.kfs.text);
+      add('bot', r.reply);
+      // The words are on screen now. Fetch all clips at once, play them in order;
+      // a clip that does not come is spoken by the phone's own voice.
+      const texts = { notice: r.notice?.text, kfs: r.kfs?.text, reply: r.reply };
+      for (const part of r.speakParts || []) {
+        const clip = api('POST', '/v1/voice/speak', { sessionId, turnId: r.speakTurnId, part }).then((x) => x.clips, () => null);
+        queueClip(clip, texts[part]);
+      }
+      mustHear = speakerOn && !!(r.notice || r.kfs);
+      if ((r.actions || []).some((a) => a.ok && ['accept_advance', 'record_consent', 'get_balance'].includes(a.tool))) refreshWages();
+    } catch (e) {
+      const msg = e.data?.errorCode === 'PARTNER_UNAVAILABLE' ? 'सहायक अभी उपलब्ध नहीं है (इंटरनेट या सेवा)' : (e.message || 'कुछ गड़बड़ हुई');
+      sys('⚠ ' + msg + ' — फिर से कोशिश करें');
+      if (e.status === 401) location.reload();
+    } finally {
+      if (mustHear) {
+        // The fixed text must be read out before the worker can answer it
+        // (at most 2 minutes, so a stuck clip cannot lock the phone).
+        status('पूरा सुन लीजिए, फिर जवाब दीजिए…'); $('send').disabled = true;
+        // Muting releases it at once.
+        await Promise.race([playing, new Promise((r) => { holdRelease = r; setTimeout(r, 120000); })]);
+        holdRelease = null;
+        $('send').disabled = false;
+      }
+      busy = false; $('mic').disabled = false; status('');
+    }
+  }
+  $('send').onclick = () => { const t = $('text').value.trim(); $('text').value = ''; send({ text: t }); };
+  $('text').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('send').click(); });
+
+  // ---------- microphone ----------
+  let rec = null, chunks = [], stopTimer = null, discardRecording = false;
+  $('mic').onclick = async () => {
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    if (busy) return;
+    stopAudio();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: true } });
+      const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+      rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      chunks = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => {
+        clearTimeout(stopTimer); stream.getTracks().forEach((t) => t.stop());
+        $('mic').classList.remove('rec'); $('mic').textContent = '🎤';
+        if (discardRecording) { discardRecording = false; return; }
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        if (blob.size < 1500) { sys('कुछ सुनाई नहीं दिया, फिर से बोलिए।'); return; }
+        const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+        send({ audioBase64: b64, mime: blob.type });
+      };
+      rec.start();
+      $('mic').classList.add('rec'); $('mic').textContent = '■';
+      status('बोलिए… (रुकने के लिए दबाएँ)');
+      stopTimer = setTimeout(() => rec.state === 'recording' && rec.stop(), 25000);
+    } catch (e) { sys('माइक नहीं खुला: ' + e.message + ' — लिखकर भेजें।'); }
+  };
+
+  // ---------- my loan (the stored statement, any time) ----------
+  $('loanBtn').onclick = async () => {
+    const sh = $('sheet');
+    if (sh.classList.contains('open')) { sh.classList.remove('open'); return; }
+    sh.innerHTML = '<b>मेरा ऋण</b><p class="hint">लोड हो रहा है…</p>'; sh.classList.add('open');
+    try {
+      const rows = await api('GET', `/v1/advance/workers/${workerId}/statements`);
+      sh.innerHTML = '<b style="font-size:18px">मेरा ऋण</b> <button class="chip" style="float:right" id="closeSheet">बंद करें</button>';
+      if (!rows.length) sh.insertAdjacentHTML('beforeend', '<p class="hint">अभी कोई ऋण नहीं है।</p>');
+      for (const r of rows) {
+        const box = document.createElement('div'); box.className = 'card'; box.style.marginTop = '10px';
+        box.innerHTML = `<div><b>${rupee(r.amount_rupees)}</b> · लौटाना ${rupee(r.repay_rupees)} · ${hiDate(r.due_date)} · <span class="pill">${esc(r.status)}</span></div>`;
+        const k = document.createElement('div'); k.className = 'fixed'; k.style.marginTop = '8px';
+        k.innerHTML = `<span class="tag">मुख्य तथ्य विवरण · ${esc(r.kfs_version)}</span>`; k.appendChild(document.createTextNode(r.key_fact_statement));
+        box.appendChild(k);
+        if (r.status === 'DISBURSED') {
+          const b = document.createElement('button'); b.className = 'chip'; b.style.marginTop = '8px';
+          b.textContent = 'बिना शुल्क लौटाएँ (पहले दिन के अंदर)';
+          b.onclick = async () => {
+            if (!confirm('क्या आप पूरी रक़म लौटाकर ऋण बंद करना चाहते हैं? (नकली/MOCK)')) return;
+            try { await api('POST', `/v1/advance/workers/${workerId}/advances/${r.id}/return`, { workerWords: 'हाँ' }); sh.classList.remove('open'); refreshWages(); sys('ऋण बिना शुल्क बंद हुआ (MOCK)।'); }
+            catch (e) { alert(e.message); }
+          };
+          box.appendChild(b);
+        }
+        sh.appendChild(box);
+      }
+      $('closeSheet').onclick = () => sh.classList.remove('open');
+    } catch (e) { sh.innerHTML = '<p>' + esc(e.message) + '</p>'; }
+  };
+})();
+</script>
+</body>
+</html>

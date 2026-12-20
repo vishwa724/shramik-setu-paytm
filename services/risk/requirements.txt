@@ -1,0 +1,6 @@
+scikit-learn==1.10.0
+numpy
+fastapi==0.168.1
+uvicorn
+pytest
+httpx

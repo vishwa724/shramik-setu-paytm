@@ -1,0 +1,35 @@
+name: shramik_app
+description: Shramik Setu — one role-based application for workers, supervisors, contractors and inspectors.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Local queue. Attendance is written here first and survives the app being
+  # killed, the battery dying, or a week with no signal.
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  http: ^1.2.2
+  # Tokens must not sit in plain preferences on a shared site handset.
+  flutter_secure_storage: ^9.2.2
+  intl: ^0.20.2
+  # Stable content hashing for idempotency keys — a retry of the same batch
+  # must present the same key, and String.hashCode is not guaranteed stable
+  # across runs or platforms.
+  crypto: ^3.0.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  sqflite_common_ffi: ^2.3.3   # lets the queue be tested off-device
+
+flutter:
+  uses-material-design: true
+  generate: true   # builds AppLocalizations from lib/l10n/*.arb

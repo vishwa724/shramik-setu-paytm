@@ -1,0 +1,81 @@
+# The Paytm prototype as a second stack on the demo box, beside the original
+# Shramik Setu demo. Its own database and network; the existing Caddy reaches it
+# by joining this network (see scripts/deploy/paytm-deploy.sh). Service names
+# avoid "dashboard" so Caddy's route to the original demo stays unambiguous.
+#
+#   docker compose -f docker-compose.paytm.yml up -d --build
+
+name: shramik-paytm
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: shramik
+      POSTGRES_USER: shramik
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    volumes: [paytm-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shramik -d shramik"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    image: postgres:16-alpine
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://shramik:${POSTGRES_PASSWORD}@db:5432/shramik
+    volumes: [./db:/work/db:ro, ./scripts:/work/scripts:ro]
+    working_dir: /work
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["apk add --no-cache bash >/dev/null && bash scripts/migrate.sh up"]
+    restart: "no"
+
+  risk:
+    build: { context: ./services/risk }
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+  api:
+    build: { context: ./services/core }
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://shramik:${POSTGRES_PASSWORD}@db:5432/shramik
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      OTP_PEPPER: ${OTP_PEPPER:?OTP_PEPPER must be set}
+      DEMO_LOGIN_PREFIX: "900000"
+      RAILS_MODE: mock
+      DEMO_AS_OF: "2026-12-16"
+      RISK_URL: http://risk:8090
+      PHONE_APP_DIR: /phone-app
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    volumes: [./apps/worker-phone:/phone-app:ro]
+    networks:
+      default:
+        aliases: [paytm-api]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+  web:
+    build: { context: ./apps/dashboard }
+    depends_on: { api: { condition: service_started } }
+    networks:
+      default:
+        aliases: [paytm-web]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+volumes:
+  paytm-db:

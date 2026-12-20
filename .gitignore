@@ -1,0 +1,45 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+*.pem
+*.key
+secrets/
+services/core/dist/
+
+# Android
+apps/supervisor/build/
+apps/supervisor/app/build/
+apps/supervisor/.gradle/
+# Machine-specific SDK path.
+apps/supervisor/local.properties
+*.apk
+*.aab
+
+# Dashboard
+apps/dashboard/dist/
+apps/dashboard/node_modules/
+
+# Deck build workspace — node_modules and rendered previews
+pmo-deck/node_modules/
+pmo-deck/slide-*.png
+pmo-deck/*.pdf
+pmo-deck/wm-*.png
+pmo-deck/*_SIGNABLE.pdf
+pmo-deck/check-*.png
+pmo-deck/letter-read.png
+pmo-deck/resume-img-*.png
+pmo-deck/primer-*.png
+pmo-deck/*.docx
+
+# Flutter build output
+apps/shramik_app/build/
+apps/shramik_app/.dart_tool/
+
+# WMTM: Mistress and maid reports, never committed
+.scout/
