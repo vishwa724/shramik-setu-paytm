@@ -44,7 +44,7 @@ describe('Sites overview', () => {
     await screen.findByText('Sector 62 Tower B');
     const card = screen.getByText('Sector 62 Tower B').closest<HTMLElement>('.card')!;
     expect(within(card).getByText('44')).toBeInTheDocument();
-    expect(within(card).getByText('present today')).toBeInTheDocument();
+    expect(within(card).getByText(/present (today|Saturday)/)).toBeInTheDocument();
     expect(within(card).getByText('48')).toBeInTheDocument();
   });
 

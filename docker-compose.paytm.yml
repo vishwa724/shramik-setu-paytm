@@ -57,6 +57,8 @@ services:
       DEMO_AS_OF: "2026-12-16"
       RISK_URL: http://risk:8090
       TRUST_PROXY: "loopback, linklocal, uniquelocal"
+      # Judges share the venue Wi-Fi; demo numbers only reach this host.
+      OTP_MAX_REQUESTS_PER_IP: "300"
       PHONE_APP_DIR: /phone-app
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}

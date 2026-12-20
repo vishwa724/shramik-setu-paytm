@@ -60,8 +60,8 @@ export function Login({ onSignedIn }: { onSignedIn: () => void }) {
             state all trust, with Paytm moving the money.
           </p>
           <ul>
-            <li><i>₹</i><span><b>Wage advances on Paytm rails</b>Disbursal through the Paytm Payment Gateway, repaid on payday by UPI Autopay.</span></li>
-            <li><i>AI</i><span><b>A voice agent in the worker's language</b>Hindi, Bhojpuri, Maithili: balance, advances and complaints by speaking.</span></li>
+            <li><i>₹</i><span><b>Wage advances on Paytm rails</b>Paid out through Paytm Payouts, repaid by a UPI Autopay mandate on Paytm Payment Gateway. Never a wage deduction.</span></li>
+            <li><i>AI</i><span><b>A voice agent in the worker's language</b>Hindi by voice today, Bhojpuri in text: earnings, advances and complaints by speaking.</span></li>
             <li><i>✓</i><span><b>Compliance that checks itself</b>Muster anomalies flagged by a model, statutory registers built from the same data.</span></li>
           </ul>
         </div>

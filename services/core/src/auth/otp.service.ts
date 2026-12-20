@@ -48,6 +48,18 @@ export const OTP_POLICY = {
   LOCKOUT_MINUTES: 30,
 } as const;
 
+/**
+ * The per-network cap, raisable for an event where many people sign in from
+ * one shared connection (OTP_MAX_REQUESTS_PER_IP). Never lowered below the
+ * policy default by a bad value.
+ */
+export function maxRequestsPerIp(): number {
+  const raw = Number(process.env['OTP_MAX_REQUESTS_PER_IP']);
+  return Number.isInteger(raw) && raw > OTP_POLICY.MAX_REQUESTS_PER_IP
+    ? raw
+    : OTP_POLICY.MAX_REQUESTS_PER_IP;
+}
+
 @Injectable()
 export class OtpService {
   private readonly log = new Logger(OtpService.name);
@@ -275,7 +287,7 @@ export class OtpService {
           WHERE request_ip = $1::inet AND created_at > now() - $2::interval`,
         [ip, window],
       );
-      if (Number(byIp?.n ?? 0) >= OTP_POLICY.MAX_REQUESTS_PER_IP) {
+      if (Number(byIp?.n ?? 0) >= maxRequestsPerIp()) {
         this.log.warn(`IP ${ip} exceeded OTP request rate limit`);
         throw new ProblemException(
           'RATE_LIMITED', 429,

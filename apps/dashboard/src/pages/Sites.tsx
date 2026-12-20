@@ -14,13 +14,21 @@ export function Sites() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Sites rest on Sunday, so on a Sunday "today" is all zeros. Show the last
+  // working day instead, and say so.
+  const now = new Date();
+  const sunday = now.getDay() === 0;
+  const day = new Date(now.getTime() - (sunday ? 86_400_000 : 0));
+  const dayIso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  const dayLabel = sunday ? 'present Saturday' : 'present today';
+
   useEffect(() => {
     void (async () => {
       try {
         const rows = await listSites();
         setSites(rows);
         // Headcounts load in parallel; one slow site should not hold up the page.
-        const results = await Promise.allSettled(rows.map((s) => headcount(s.id)));
+        const results = await Promise.allSettled(rows.map((s) => headcount(s.id, sunday ? dayIso : undefined)));
         const map: Record<string, Headcount> = {};
         results.forEach((r, i) => {
           if (r.status === 'fulfilled') map[rows[i]!.id] = r.value;
@@ -40,7 +48,10 @@ export function Sites() {
     <>
       <div className="page-head">
         <h2>Sites</h2>
-        <p>Who is on site today, and what needs attention.</p>
+        <p>
+          Who is on site today, and what needs attention.
+          {sunday && ' Sites rest on Sunday, so attendance shows Saturday.'}
+        </p>
       </div>
 
       {error && <div className="err-box">{error}</div>}
@@ -66,7 +77,7 @@ export function Sites() {
                 <div className="stat-row">
                   <div className="stat">
                     <div className="n">{c?.presentToday ?? '—'}</div>
-                    <div className="l">present today</div>
+                    <div className="l">{dayLabel}</div>
                   </div>
                   <div className="stat">
                     <div className="n">{c?.deployedCount ?? site.activeWorkers}</div>

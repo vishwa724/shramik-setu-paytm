@@ -46,6 +46,14 @@ export function Registers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Show the register straight away for the obvious default (first site,
+  // muster roll, this month), and again whenever a control changes, rather
+  // than opening on an empty page.
+  useEffect(() => {
+    if (siteId) void generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId, type, period]);
+
   async function generate() {
     if (!siteId) return;
     setBusy(true);
