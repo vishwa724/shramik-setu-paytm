@@ -38,6 +38,15 @@ Portable across employers, states and years.
 
 ---
 
+## Demo scenarios (all data synthetic)
+
+1. **Construction:** a principal employer, a contractor and a sub-contractor,
+   two sites in Delhi-NCR, 60 workers (`db/seed/demo/001`–`007`).
+2. **Fuel outlets:** a synthetic oil marketing company as principal employer,
+   two company-owned outlets in Delhi, a forecourt service contractor and 12
+   attendants on shifts, including 12-hour shifts with overtime
+   (`db/seed/demo/008_fuel_outlets.sql`). Minimum-wage rates are placeholders.
+
 ## Status
 
 **Phase 1, through Sprint 8.** A customer can be onboarded, workers enrolled

@@ -156,13 +156,20 @@ export class ReviewService {
       params,
     );
 
+    // Same scope as the list: a compliance manager must count only the flags
+    // they can see. The count ignores includeReviewed, since it is the
+    // unreviewed total whatever the list shows.
+    const countWhere = [
+      ...where.filter((w) => w !== 'a.reviewed_at IS NULL'),
+      'a.reviewed_at IS NULL',
+    ];
     const countRow = await this.db.queryOne<{ n: string }>(
       `SELECT count(*)::text AS n
          FROM attendance_event a
+         JOIN deployment d ON d.id = a.deployment_id
          JOIN site s ON s.id = a.site_id
-        WHERE a.anomaly_flags <> '{}' AND a.reviewed_at IS NULL
-          ${opts.siteId ? 'AND a.site_id = $1' : ''}`,
-      opts.siteId ? [opts.siteId] : [],
+        WHERE ${countWhere.join(' AND ')}`,
+      params.slice(0, -1),
     );
 
     return {
