@@ -1,7 +1,8 @@
 # Shramik Setu on Paytm — Paytm Build for India AI Hackathon prototype
 
-Payday advances and accident cover for migrant construction workers, built on a
-verified wage record and used entirely by voice. Team Pathfinders, theme 7
+Payday advances for migrant construction workers, built on a verified wage
+record, moved on Paytm's rails (Payouts out, a UPI Autopay mandate on Payment
+Gateway in) and used entirely by voice. Team Pathfinders, theme 7
 (Cross-Cutting Plays), Mumbai finale, 20 Dec 2026.
 
 **Live demo** (synthetic data only):
