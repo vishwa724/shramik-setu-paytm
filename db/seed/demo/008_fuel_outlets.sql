@@ -213,7 +213,8 @@ FROM (
     JOIN gang g ON g.id = d.gang_id
     CROSS JOIN LATERAL (
       SELECT gs::date AS work_date
-        FROM generate_series(CURRENT_DATE - 41, CURRENT_DATE - 1, INTERVAL '1 day') gs
+        FROM generate_series(CURRENT_DATE - 41, CURRENT_DATE, INTERVAL '1 day') gs
+       -- Outlets open every day, so today's morning shift is already marked.
        -- Each attendant's weekly off falls on a different weekday and is not
        -- marked, as Sundays are not marked on the construction sites.
        WHERE EXTRACT(dow FROM gs)::int <> (substring(w.shramik_id from 5)::int % 7)

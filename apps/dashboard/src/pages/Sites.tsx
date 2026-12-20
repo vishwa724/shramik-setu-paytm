@@ -14,13 +14,14 @@ export function Sites() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Sites rest on Sunday, so on a Sunday "today" is all zeros. Show the last
-  // working day instead, and say so.
+  // Construction sites rest on Sunday, so on a Sunday their "today" is all
+  // zeros. Fuel outlets open every day. So on a Sunday each site shows today if
+  // anyone is marked present, and otherwise falls back to Saturday, and says so.
   const now = new Date();
   const sunday = now.getDay() === 0;
-  const day = new Date(now.getTime() - (sunday ? 86_400_000 : 0));
-  const dayIso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-  const dayLabel = sunday ? 'present Saturday' : 'present today';
+  const sat = new Date(now.getTime() - 86_400_000);
+  const satIso = `${sat.getFullYear()}-${String(sat.getMonth() + 1).padStart(2, '0')}-${String(sat.getDate()).padStart(2, '0')}`;
+  const [fellBack, setFellBack] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     void (async () => {
@@ -28,12 +29,23 @@ export function Sites() {
         const rows = await listSites();
         setSites(rows);
         // Headcounts load in parallel; one slow site should not hold up the page.
-        const results = await Promise.allSettled(rows.map((s) => headcount(s.id, sunday ? dayIso : undefined)));
+        const results = await Promise.allSettled(
+          rows.map(async (s) => {
+            const today = await headcount(s.id);
+            if (!sunday || today.presentToday > 0) return { c: today, back: false };
+            return { c: await headcount(s.id, satIso), back: true };
+          }),
+        );
         const map: Record<string, Headcount> = {};
+        const back: Record<string, boolean> = {};
         results.forEach((r, i) => {
-          if (r.status === 'fulfilled') map[rows[i]!.id] = r.value;
+          if (r.status === 'fulfilled') {
+            map[rows[i]!.id] = r.value.c;
+            back[rows[i]!.id] = r.value.back;
+          }
         });
         setCounts(map);
+        setFellBack(back);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load sites');
       } finally {
@@ -50,7 +62,8 @@ export function Sites() {
         <h2>Sites</h2>
         <p>
           Who is on site today, and what needs attention.
-          {sunday && ' Sites rest on Sunday, so attendance shows Saturday.'}
+          {Object.values(fellBack).some(Boolean) &&
+            ' Sites that rest on Sunday show Saturday\'s attendance.'}
         </p>
       </div>
 
@@ -77,7 +90,7 @@ export function Sites() {
                 <div className="stat-row">
                   <div className="stat">
                     <div className="n">{c?.presentToday ?? '—'}</div>
-                    <div className="l">{dayLabel}</div>
+                    <div className="l">{fellBack[site.id] ? 'present Saturday' : 'present today'}</div>
                   </div>
                   <div className="stat">
                     <div className="n">{c?.deployedCount ?? site.activeWorkers}</div>
